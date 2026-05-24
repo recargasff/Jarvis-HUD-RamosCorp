@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAMOS CORP OS - HUD</title>
+    <style>
+        body {
+            background-color: #000;
+            color: #00f0ff;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+        #biometric-screen {
+            text-align: center;
+            width: 100%;
+        }
+        .header-text {
+            font-size: 14px;
+            letter-spacing: 3px;
+            margin-bottom: 40px;
+            text-shadow: 0 0 8px #00f0ff;
+        }
+        #cursor-box {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .footer-text {
+            position: absolute;
+            bottom: 20px;
+            font-size: 10px;
+            letter-spacing: 2px;
+            opacity: 0.5;
+        }
+        #main-hud {
+            display: none;
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+        .reactor-core {
+            width: 120px;
+            height: 120px;
+            border: 4px solid #00f0ff;
+            border-radius: 50%;
+            margin: 20px auto;
+            box-shadow: 0 0 20px #00f0ff;
+            animation: pulse 2s infinite alternate;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 10px #00f0ff; }
+            100% { transform: scale(1.05); box-shadow: 0 0 30px #00f0ff; }
+        }
+        .spectrum-bar {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            height: 40px;
+            margin-bottom: 20px;
+        }
+        .bar {
+            width: 8px;
+            background-color: #00f0ff;
+            height: 10%;
+            transition: height 0.1s ease;
+        }
+        .config-panel {
+            background: rgba(0, 240, 255, 0.1);
+            border: 1px solid #00f0ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        input {
+            background: #000;
+            border: 1px solid #00f0ff;
+            color: #00f0ff;
+            padding: 8px;
+            width: 80%;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        button {
+            background: #00f0ff;
+            color: #000;
+            border: none;
+            padding: 8px 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="biometric-screen">
+        <div class="header-text">RAMOS CORP · ACCESO SEGURO · NIVEL EJECUTIVO</div>
+        <div id="cursor-box">RAMOS <span id="cursor">█</span></div>
+        <div style="font-size: 12px; margin-top: 20px;">PROTOCOLO DE AUTENTICACIÓN VOCAL ENCRIPTADO AES-256</div>
+        <button onclick="concederAcceso()" style="margin-top: 40px;">DESBLOQUEAR SISTEMA</button>
+        <div class="footer-text">SISTEMA OPERATIVO v3.1.0 // CARACAS, VE</div>
+    </div>
+
+    <div id="main-hud">
+        <div class="header-text">PANEL EJECUTIVO - RAMOS CORP</div>
+        <div class="reactor-core"></div>
+        
+        <div class="spectrum-bar">
+            <div class="bar" style="height: 60%;"></div>
+            <div class="bar" style="height: 80%;"></div>
+            <div class="bar" style="height: 40%;"></div>
+            <div class="bar" style="height: 95%;"></div>
+            <div class="bar" style="height: 50%;"></div>
+        </div>
+
+        <div id="telemetry-display" style="font-size: 14px; text-align: left; margin: 20px auto; width: 80%;">
+            Cargando telemetría...
+        </div>
+
+        <div class="config-panel">
+            <div style="font-size: 11px; margin-bottom: 8px;">NÚCLEO DE CREDENCIALES ELEVENLABS</div>
+            <input type="password" id="api-key-input" placeholder="Pegue su sk_72e4c... aquí">
+            <button onclick="guardarLlave()">GUARDAR CONFIGURACIÓN</button>
+        </div>
+    </div>
+
+    <script>
+        // Carga inicial de datos de Caracas
+        function cargarTelemetria() {
+            document.getElementById('telemetry-display').innerHTML = `
+                • UBICACIÓN: CARACAS, VE<br>
+                • RANGO: EJECUTIVO • PROPIETARIO FOR SEÑOR RAMOS<br>
+                • MOTOR DE VOZ: ELEVENLABS PIPELINE ACTIVE<br>
+                • STATUS: CORE ONLINE
+            `;
+        }
+
+        function concederAcceso() {
+            document.getElementById('biometric-screen').style.display = 'none';
+            document.getElementById('main-hud').style.display = 'block';
+            cargarTelemetria();
+            speak("Acceso concedido, bienvenido Señor Ramos.");
+        }
+
+        function guardarLlave() {
+            const key = document.getElementById('api-key-input').value;
+            if(key) {
+                localStorage.setItem('ELEVENLABS_API_KEY', key);
+                alert("Llave del sistema inyectada correctamente.");
+            }
+        }
+
+        async function speak(texto) {
+            const savedKey = localStorage.getItem('ELEVENLABS_API_KEY');
+            
+            // Envía la petición al backend de Render/Railway de forma automática
+            try {
+                const res = await fetch('/api/speak', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: texto, userApiKey: savedKey })
+                });
+                if (res.ok) {
+                    const blob = await res.blob();
+                    const audio = new Audio(URL.createObjectURL(blob));
+                    audio.play();
+                }
+            } catch(e) {
+                console.log("Error de audio:", e);
+            }
+        }
+
+        // Parpadeo del cursor ejecutivo
+        setInterval(() => {
+            const c = document.getElementById('cursor');
+            if(c) c.style.opacity = c.style.opacity == '0' ? '1' : '0';
+        }, 500);
+    </script>
+</body>
+  </html>
+              
